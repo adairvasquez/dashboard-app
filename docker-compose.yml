@@ -1,0 +1,49 @@
+# docker-compose.yml
+# Levanta la app completa: backend (FastAPI + SQLite) aislado en red interna,
+# y frontend (proxy Python) como única puerta de entrada pública.
+#
+# Uso:
+#   docker compose up -d --build
+#   -> abre http://localhost:8080  (login: admin@local.com / admin123)
+
+services:
+  # ----- Backend (FastAPI + SQLite) -----
+  backend:
+    build: ./backend
+    environment:
+      # Clave JWT: cámbiala por una propia en un uso real.
+      - SECRET_KEY=super-secreto-cambialo
+      - ACCESS_TOKEN_EXPIRE_MINUTES=60
+      # SQLite dentro del volumen persistente montado en /data
+      - DATABASE_URL=sqlite:////data/app.db
+      # Usuario admin inicial (seed)
+      - FIRST_ADMIN_EMAIL=admin@local.com
+      - FIRST_ADMIN_PASSWORD=admin123
+      - FRONTEND_ORIGIN=http://localhost:8080
+    volumes:
+      # Persiste la base de datos aunque se reinicie el contenedor
+      - db-data:/data
+    networks:
+      - red-interna
+
+  # ----- Frontend (proxy Python + estáticos) -----
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    environment:
+      - BACKEND_URL=http://backend:8000
+    networks:
+      - red-interna
+      - red-publica
+    depends_on:
+      - backend
+
+networks:
+  red-interna:
+    internal: true   # sin salida a internet: aísla el backend
+  red-publica:
+    driver: bridge
+
+volumes:
+  db-data:

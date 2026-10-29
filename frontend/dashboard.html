@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Operaciones</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <span class="logo">📊 Operaciones</span>
+        <div class="userbox">
+            <span id="userLabel"></span>
+            <button id="logoutBtn" class="btn-sec">Salir</button>
+        </div>
+    </header>
+
+    <main class="contenido">
+        <h1>Bienvenido al inicio de operaciones</h1>
+        <p id="saludo" class="sub"></p>
+
+        <!-- Tarjetas de métricas -->
+        <section class="metricas" id="metricas"></section>
+
+        <!-- Gestión de usuarios: solo visible si el usuario tiene permiso -->
+        <section id="seccionUsuarios" class="card oculto">
+            <div class="fila-titulo">
+                <h2>👥 Usuarios</h2>
+                <button id="btnNuevo" class="oculto">+ Nuevo usuario</button>
+            </div>
+
+            <!-- Formulario de alta (solo con permiso users:write) -->
+            <form id="formUsuario" class="form-usuario oculto">
+                <input type="email" id="nuEmail" placeholder="email" required>
+                <input type="text" id="nuNombre" placeholder="nombre completo">
+                <input type="password" id="nuPass" placeholder="contraseña" required>
+                <select id="nuRol">
+                    <option value="viewer">viewer</option>
+                    <option value="operador">operador</option>
+                    <option value="admin">admin</option>
+                </select>
+                <button type="submit">Crear</button>
+                <button type="button" id="cancelarNuevo" class="btn-sec">Cancelar</button>
+            </form>
+
+            <table class="tabla">
+                <thead>
+                    <tr><th>ID</th><th>Email</th><th>Nombre</th><th>Roles</th><th>Activo</th><th></th></tr>
+                </thead>
+                <tbody id="tbodyUsuarios"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
