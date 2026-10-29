@@ -80,3 +80,4 @@ en el puerto 8000.
 docker compose down          # para los contenedores
 docker compose down -v       # además borra el volumen (resetea la BD)
 ```
+## Practica de cambios y flujos
