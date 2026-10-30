@@ -6,12 +6,34 @@ exigirSesion();
 const ICON_OK = `<span class="estado estado-ok" title="Activo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Activo"><polyline points="20 6 9 17 4 12"></polyline></svg></span>`;
 const ICON_NO = `<span class="estado estado-no" title="Inactivo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Inactivo"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>`;
 
+// --- Iconos SVG para el botón de tema (sol / luna) ---
+const ICON_LUNA = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+const ICON_SOL = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+
 // --- Modo oscuro: aplicar tema guardado antes de pintar y preparar el toggle ---
 inicializarTema();
 
 let yo = null; // datos del usuario actual (roles y permisos)
 
 document.getElementById("logoutBtn").addEventListener("click", cerrarSesion);
+
+// Convierte la respuesta de error del backend en un mensaje legible.
+// FastAPI devuelve `detail` como texto (errores de negocio) o como lista de
+// objetos (errores de validación 422). Esta función cubre ambos casos.
+async function mensajeDeError(resp, porDefecto) {
+    const data = await resp.json().catch(() => ({}));
+    const detail = data.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+        return detail
+            .map((e) => {
+                const campo = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : "";
+                return campo ? `${campo}: ${e.msg}` : e.msg;
+            })
+            .join("\n");
+    }
+    return porDefecto;
+}
 
 // Arranque de la página
 init();
@@ -122,11 +144,25 @@ function prepararAltaUsuarios() {
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
+
+        const email = document.getElementById("nuEmail").value.trim();
+        const rol = document.getElementById("nuRol").value;
+
+        // Validaciones previas para evitar un 422/400 del backend.
+        if (!email.includes("@")) {
+            alert("Introduce un email válido (debe contener @).");
+            return;
+        }
+        if (!rol) {
+            alert("Selecciona un rol para el usuario.");
+            return;
+        }
+
         const payload = {
-            email: document.getElementById("nuEmail").value,
+            email: email,
             full_name: document.getElementById("nuNombre").value,
             password: document.getElementById("nuPass").value,
-            role_names: [document.getElementById("nuRol").value],
+            role_names: [rol],
         };
 
         const resp = await apiFetch("/users", {
@@ -141,8 +177,7 @@ function prepararAltaUsuarios() {
             await cargarUsuarios();
             await cargarResumen();
         } else {
-            const data = await resp.json().catch(() => ({}));
-            alert(data.detail || "No se pudo crear el usuario");
+            alert(await mensajeDeError(resp, "No se pudo crear el usuario"));
         }
     });
 }
@@ -169,19 +204,28 @@ function prepararConfiguracion() {
     });
 }
 
+let rolesCache = [];       // último listado de roles (para editar sin re-pedir)
+let rolEnEdicion = null;   // id del rol que se está editando (null = creando)
+
 async function cargarRoles() {
     const resp = await apiFetch("/roles");
     if (!resp.ok) return;
     const roles = await resp.json();
+    rolesCache = roles;
+    const puedeEscribir = yo.permissions.includes("roles:write");
 
     document.getElementById("tbodyRoles").innerHTML = roles
         .map((r) => {
             const permisos = r.permissions.map((p) => p.name).join(", ") || "-";
+            const acciones = puedeEscribir
+                ? `<button class="btn-sec btn-mini" onclick="editarRol(${r.id})">Editar</button>`
+                : "";
             return `<tr>
                 <td>${r.id}</td>
                 <td>${r.name}</td>
                 <td>${r.description || "-"}</td>
                 <td>${permisos}</td>
+                <td>${acciones}</td>
             </tr>`;
         })
         .join("");
@@ -219,8 +263,15 @@ async function prepararAltaRoles() {
     if (altaRolesLista) return;
     altaRolesLista = true;
 
-    btnNuevo.addEventListener("click", () => form.classList.remove("oculto"));
-    document.getElementById("cancelarRol").addEventListener("click", () => form.classList.add("oculto"));
+    // "Nuevo rol": abre el formulario en modo CREAR (limpio).
+    btnNuevo.addEventListener("click", () => {
+        abrirFormRolParaCrear();
+        form.classList.remove("oculto");
+    });
+    document.getElementById("cancelarRol").addEventListener("click", () => {
+        form.classList.add("oculto");
+        abrirFormRolParaCrear(); // deja el form limpio para la próxima vez
+    });
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -228,21 +279,35 @@ async function prepararAltaRoles() {
             document.querySelectorAll("#nrPermisos input:checked")
         ).map((chk) => chk.value);
 
-        const payload = {
-            name: document.getElementById("nrNombre").value,
-            description: document.getElementById("nrDesc").value,
-            permission_names: permisosSeleccionados,
-        };
-
-        const resp = await apiFetch("/roles", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-        });
+        let resp;
+        if (rolEnEdicion === null) {
+            // --- CREAR ---
+            const payload = {
+                name: document.getElementById("nrNombre").value,
+                description: document.getElementById("nrDesc").value,
+                permission_names: permisosSeleccionados,
+            };
+            resp = await apiFetch("/roles", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+        } else {
+            // --- EDITAR --- (el nombre no se cambia en el backend)
+            const payload = {
+                description: document.getElementById("nrDesc").value,
+                permission_names: permisosSeleccionados,
+            };
+            resp = await apiFetch(`/roles/${rolEnEdicion}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+        }
 
         if (resp.ok) {
-            form.reset();
             form.classList.add("oculto");
+            abrirFormRolParaCrear(); // resetea estado y campos
             await cargarRoles();
             await cargarResumen();
             // Si el formulario de usuarios está activo, refrescar su selector
@@ -250,11 +315,54 @@ async function prepararAltaRoles() {
                 await cargarRolesEnSelect();
             }
         } else {
-            const data = await resp.json().catch(() => ({}));
-            alert(data.detail || "No se pudo crear el rol");
+            alert(await mensajeDeError(resp, "No se pudo guardar el rol"));
         }
     });
 }
+
+// Deja el formulario de rol en modo CREAR: limpia campos, desmarca permisos,
+// habilita el nombre y repone los textos del botón/título.
+function abrirFormRolParaCrear() {
+    rolEnEdicion = null;
+    document.getElementById("formRol").reset();
+    document
+        .querySelectorAll("#nrPermisos input:checked")
+        .forEach((chk) => (chk.checked = false));
+    const nombre = document.getElementById("nrNombre");
+    nombre.disabled = false;
+    nombre.placeholder = "nombre del rol";
+    const btnSubmit = document.querySelector("#formRol button[type=submit]");
+    if (btnSubmit) btnSubmit.textContent = "Crear rol";
+}
+
+// Expuesta en window: se llama desde el botón "Editar" de cada fila.
+window.editarRol = function (id) {
+    const rol = rolesCache.find((r) => r.id === id);
+    if (!rol) return;
+
+    rolEnEdicion = id;
+    const form = document.getElementById("formRol");
+    form.classList.remove("oculto");
+
+    // El nombre no es editable (los usuarios se asocian por nombre): lo mostramos
+    // pero deshabilitado.
+    const nombre = document.getElementById("nrNombre");
+    nombre.value = rol.name;
+    nombre.disabled = true;
+
+    document.getElementById("nrDesc").value = rol.description || "";
+
+    // Marcar los permisos que ya tiene el rol.
+    const asignados = new Set(rol.permissions.map((p) => p.name));
+    document.querySelectorAll("#nrPermisos input").forEach((chk) => {
+        chk.checked = asignados.has(chk.value);
+    });
+
+    const btnSubmit = document.querySelector("#formRol button[type=submit]");
+    if (btnSubmit) btnSubmit.textContent = "Guardar cambios";
+
+    form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
 
 // Expuesta en window porque se llama desde el onclick del HTML generado.
 window.borrarUsuario = async function (id) {
@@ -264,18 +372,14 @@ window.borrarUsuario = async function (id) {
         await cargarUsuarios();
         await cargarResumen();
     } else {
-        const data = await resp.json().catch(() => ({}));
-        alert(data.detail || "No se pudo borrar");
+        alert(await mensajeDeError(resp, "No se pudo borrar"));
     }
 };
 
 // ---------- Modo oscuro ----------
 // La aplicación del tema vive en auth.js (aplicarTemaGuardado), compartida con el login.
 // Aquí añadimos el botón-toggle propio del dashboard.
-
-// Iconos para el botón de tema
-const ICON_LUNA = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
-const ICON_SOL = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+// (Los iconos ICON_SOL / ICON_LUNA se declaran al inicio del archivo.)
 
 function pintarIconoTema(tema) {
     const btn = document.getElementById("btnTema");

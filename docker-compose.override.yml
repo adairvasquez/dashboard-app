@@ -1,0 +1,30 @@
+# docker-compose.override.yml
+# Ajustes SOLO para desarrollo local. Docker Compose lo carga automáticamente
+# junto a docker-compose.yml (no hace falta -f). Activa "hot reload":
+#
+#   - Backend: monta el código y arranca uvicorn con --reload, así los cambios
+#     en archivos .py reinician el servidor solos.
+#   - Frontend: monta los estáticos (html/css/js). El servidor los lee en cada
+#     petición, así que basta con refrescar el navegador (sin reiniciar nada).
+#
+# Para levantar en modo desarrollo:
+#   docker compose up
+# (la primera vez, o si cambian dependencias/Dockerfile:  docker compose up --build)
+#
+# Para levantar SIN estos overrides (como en despliegue real):
+#   docker compose -f docker-compose.yml up -d
+
+services:
+  backend:
+    # Monta el código fuente del backend dentro del contenedor.
+    # OJO: NO montamos sobre /data, así el volumen db-data sigue intacto.
+    volumes:
+      - ./backend:/app
+      - db-data:/data
+    # uvicorn con recarga automática al detectar cambios en el código.
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    # Monta los archivos estáticos: editar html/css/js se refleja al refrescar.
+    volumes:
+      - ./frontend:/app

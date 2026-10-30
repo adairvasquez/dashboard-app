@@ -118,6 +118,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; filter: none; }
 }
 
 .btn-sec { background: var(--btn-sec-bg); color: var(--text); }
+.btn-mini { margin: 0; padding: 5px 10px; font-size: 0.8rem; }
 .btn-danger { background: var(--danger); color: #fff; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
 
 .error { color: var(--danger); min-height: 1.2em; margin-top: 10px; }

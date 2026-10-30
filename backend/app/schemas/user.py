@@ -22,6 +22,13 @@ class RoleCreate(BaseModel):
     permission_names: list[str] = []
 
 
+class RoleUpdate(BaseModel):
+    # El nombre del rol no se edita (los usuarios se asocian por nombre).
+    # Solo se permiten cambiar descripción y permisos.
+    description: str | None = None
+    permission_names: list[str] | None = None
+
+
 class RoleOut(BaseModel):
     id: int
     name: str

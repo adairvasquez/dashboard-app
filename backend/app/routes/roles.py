@@ -3,6 +3,7 @@
 - GET  /roles  -> listar roles (roles:read o users:write). Lo usa el dashboard
                   para poblar el selector de roles de forma dinámica.
 - POST /roles  -> crear un rol nuevo con sus permisos (permiso roles:write).
+- PUT  /roles/{id} -> editar descripción y permisos de un rol (permiso roles:write).
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import require_any_permission, require_permission
 from app.models.rbac import Permission, Role, User
-from app.schemas.user import PermissionOut, RoleCreate, RoleOut
+from app.schemas.user import PermissionOut, RoleCreate, RoleOut, RoleUpdate
 
 router = APIRouter(prefix="/roles", tags=["roles"])
 
@@ -66,6 +67,32 @@ def create_role(
         permissions=_get_permissions(db, data.permission_names),
     )
     db.add(role)
+    db.commit()
+    db.refresh(role)
+    return role
+
+
+@router.put("/{role_id}", response_model=RoleOut)
+def update_role(
+    role_id: int,
+    data: RoleUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_permission("roles:write")),
+):
+    """Edita un rol existente: descripción y/o permisos.
+
+    El nombre del rol no se puede cambiar, porque los usuarios se asocian a los
+    roles por nombre y renombrarlos dejaría esas asignaciones inconsistentes.
+    """
+    role = db.query(Role).filter(Role.id == role_id).first()
+    if not role:
+        raise HTTPException(status_code=404, detail="Rol no encontrado")
+
+    if data.description is not None:
+        role.description = data.description
+    if data.permission_names is not None:
+        role.permissions = _get_permissions(db, data.permission_names)
+
     db.commit()
     db.refresh(role)
     return role
