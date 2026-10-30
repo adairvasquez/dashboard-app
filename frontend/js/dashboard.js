@@ -2,6 +2,13 @@
 
 exigirSesion();
 
+// --- Iconos SVG de estado para la tabla de usuarios ---
+const ICON_OK = `<span class="estado estado-ok" title="Activo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Activo"><polyline points="20 6 9 17 4 12"></polyline></svg></span>`;
+const ICON_NO = `<span class="estado estado-no" title="Inactivo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Inactivo"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>`;
+
+// --- Modo oscuro: aplicar tema guardado antes de pintar y preparar el toggle ---
+inicializarTema();
+
 let yo = null; // datos del usuario actual (roles y permisos)
 
 document.getElementById("logoutBtn").addEventListener("click", cerrarSesion);
@@ -80,7 +87,7 @@ async function cargarUsuarios() {
                 <td>${u.email}</td>
                 <td>${u.full_name || "-"}</td>
                 <td>${roles}</td>
-                <td>${u.is_active ? "✅" : "❌"}</td>
+                <td>${u.is_active ? ICON_OK : ICON_NO}</td>
                 <td>${borrar}</td>
             </tr>`;
         })
@@ -261,3 +268,46 @@ window.borrarUsuario = async function (id) {
         alert(data.detail || "No se pudo borrar");
     }
 };
+
+// ---------- Modo oscuro ----------
+// La aplicación del tema vive en auth.js (aplicarTemaGuardado), compartida con el login.
+// Aquí añadimos el botón-toggle propio del dashboard.
+
+// Iconos para el botón de tema
+const ICON_LUNA = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+const ICON_SOL = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+
+function pintarIconoTema(tema) {
+    const btn = document.getElementById("btnTema");
+    if (!btn) return;
+    // En oscuro mostramos el sol (para volver a claro) y viceversa.
+    btn.innerHTML = tema === "dark" ? ICON_SOL : ICON_LUNA;
+    btn.setAttribute(
+        "aria-label",
+        tema === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+    );
+}
+
+// Se llama al cargar: aplica el tema y engancha el toggle del dashboard.
+function inicializarTema() {
+    const tema = aplicarTemaGuardado(); // definida en auth.js
+    pintarIconoTema(tema);
+
+    const btn = document.getElementById("btnTema");
+    if (btn) {
+        btn.addEventListener("click", () => {
+            const actual =
+                document.documentElement.getAttribute("data-theme") === "dark"
+                    ? "dark"
+                    : "light";
+            const nuevo = actual === "dark" ? "light" : "dark";
+            localStorage.setItem(TEMA_KEY, nuevo); // TEMA_KEY definida en auth.js
+            if (nuevo === "dark") {
+                document.documentElement.setAttribute("data-theme", "dark");
+            } else {
+                document.documentElement.removeAttribute("data-theme");
+            }
+            pintarIconoTema(nuevo);
+        });
+    }
+}
