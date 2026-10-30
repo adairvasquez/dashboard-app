@@ -1,17 +1,17 @@
-   # macOS
-   .DS_Store
+# macOS
+.DS_Store
 
-   # Python
-   __pycache__/
-   *.pyc
-   venv/
-   .venv/
-   env/
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
 
-   # Variables de entorno / secretos
-   .env
-   *.env
-   .env.local
+# Variables de entorno / secretos
+.env
+*.env
+.env.local
 
-   # Logs
-   *.log
+# Logs
+*.log
