@@ -15,6 +15,13 @@ class PermissionOut(BaseModel):
 
 
 # ----- Roles -----
+class RoleCreate(BaseModel):
+    name: str
+    description: str = ""
+    # Permisos a asignar al rol (deben existir en el sistema).
+    permission_names: list[str] = []
+
+
 class RoleOut(BaseModel):
     id: int
     name: str

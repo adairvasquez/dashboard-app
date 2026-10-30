@@ -15,16 +15,31 @@ PERMISSIONS = {
     "users:read": "Listar y ver usuarios",
     "users:write": "Crear, editar y borrar usuarios",
     "roles:read": "Ver roles y permisos",
+    "roles:write": "Crear y definir nuevos roles",
 }
 
 # Qué permisos tiene cada rol.
 ROLES = {
     "admin": {
         "description": "Acceso total",
+        "permissions": [
+            "dashboard:read",
+            "users:read",
+            "users:write",
+            "roles:read",
+            "roles:write",
+        ],
+    },
+    "manager": {
+        "description": "Gestiona usuarios y consulta roles",
         "permissions": ["dashboard:read", "users:read", "users:write", "roles:read"],
     },
     "operador": {
         "description": "Puede operar y ver usuarios, pero no modificarlos",
+        "permissions": ["dashboard:read", "users:read", "roles:read"],
+    },
+    "auditor": {
+        "description": "Lectura ampliada: dashboard, usuarios y roles",
         "permissions": ["dashboard:read", "users:read", "roles:read"],
     },
     "viewer": {

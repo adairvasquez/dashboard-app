@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.seed import seed_database
 from app.models import rbac  # noqa: F401  (importa los modelos para registrarlos en Base)
-from app.routes import auth, dashboard, users
+from app.routes import auth, dashboard, roles, users
 
 
 @asynccontextmanager
@@ -43,6 +43,7 @@ app.add_middleware(
 # Rutas
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(roles.router)
 app.include_router(dashboard.router)
 
 

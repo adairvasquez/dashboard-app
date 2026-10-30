@@ -11,6 +11,7 @@
         <span class="logo">📊 Operaciones</span>
         <div class="userbox">
             <span id="userLabel"></span>
+            <button id="btnConfig" class="btn-sec oculto">⚙ Configurar</button>
             <button id="logoutBtn" class="btn-sec">Salir</button>
         </div>
     </header>
@@ -35,9 +36,6 @@
                 <input type="text" id="nuNombre" placeholder="nombre completo">
                 <input type="password" id="nuPass" placeholder="contraseña" required>
                 <select id="nuRol">
-                    <option value="viewer">viewer</option>
-                    <option value="operador">operador</option>
-                    <option value="admin">admin</option>
                 </select>
                 <button type="submit">Crear</button>
                 <button type="button" id="cancelarNuevo" class="btn-sec">Cancelar</button>
@@ -48,6 +46,32 @@
                     <tr><th>ID</th><th>Email</th><th>Nombre</th><th>Roles</th><th>Activo</th><th></th></tr>
                 </thead>
                 <tbody id="tbodyUsuarios"></tbody>
+            </table>
+        </section>
+
+        <!-- Configuración: gestión de roles (visible con botón ⚙ Configurar) -->
+        <section id="seccionConfig" class="card oculto">
+            <div class="fila-titulo">
+                <h2>⚙ Configuración · Roles</h2>
+                <button id="btnNuevoRol" class="oculto">+ Nuevo rol</button>
+            </div>
+
+            <!-- Formulario de alta de rol (solo con permiso roles:write) -->
+            <form id="formRol" class="form-usuario oculto">
+                <input type="text" id="nrNombre" placeholder="nombre del rol" required>
+                <input type="text" id="nrDesc" placeholder="descripción">
+                <fieldset id="nrPermisos" class="permisos-box">
+                    <legend>Permisos</legend>
+                </fieldset>
+                <button type="submit">Crear rol</button>
+                <button type="button" id="cancelarRol" class="btn-sec">Cancelar</button>
+            </form>
+
+            <table class="tabla">
+                <thead>
+                    <tr><th>ID</th><th>Rol</th><th>Descripción</th><th>Permisos</th></tr>
+                </thead>
+                <tbody id="tbodyRoles"></tbody>
             </table>
         </section>
     </main>
