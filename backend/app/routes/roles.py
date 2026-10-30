@@ -1,6 +1,6 @@
 """Rutas de gestión de roles (protegidas por permisos RBAC).
 
-- GET  /roles  -> listar roles (permiso roles:read). Lo usa el dashboard
+- GET  /roles  -> listar roles (roles:read o users:write). Lo usa el dashboard
                   para poblar el selector de roles de forma dinámica.
 - POST /roles  -> crear un rol nuevo con sus permisos (permiso roles:write).
 """
@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import require_permission
+from app.core.deps import require_any_permission, require_permission
 from app.models.rbac import Permission, Role, User
 from app.schemas.user import PermissionOut, RoleCreate, RoleOut
 
@@ -32,7 +32,9 @@ def _get_permissions(db: Session, names: list[str]) -> list[Permission]:
 @router.get("", response_model=list[RoleOut])
 def list_roles(
     db: Session = Depends(get_db),
-    _: User = Depends(require_permission("roles:read")),
+    # Pueden listar roles quienes administran roles (roles:read) o quienes
+    # crean usuarios y necesitan asignarles un rol (users:write).
+    _: User = Depends(require_any_permission("roles:read", "users:write")),
 ):
     return db.query(Role).order_by(Role.id).all()
 

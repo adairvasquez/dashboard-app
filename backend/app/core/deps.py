@@ -46,3 +46,22 @@ def require_permission(permission: str):
         return current_user
 
     return checker
+
+
+def require_any_permission(*permissions: str):
+    """Dependencia que exige al menos UNO de los permisos indicados.
+
+    Útil cuando una acción es válida para varios perfiles. Por ejemplo,
+    listar roles sirve tanto a quien administra roles (roles:read) como a
+    quien crea usuarios y necesita asignarles un rol (users:write).
+    """
+
+    def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.permission_names.isdisjoint(permissions):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Necesitas alguno de estos permisos: {', '.join(permissions)}",
+            )
+        return current_user
+
+    return checker

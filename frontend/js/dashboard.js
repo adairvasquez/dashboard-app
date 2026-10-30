@@ -91,8 +91,12 @@ async function cargarRolesEnSelect() {
     const select = document.getElementById("nuRol");
     try {
         const resp = await apiFetch("/roles");
-        if (!resp.ok) return;
+        if (!resp.ok) {
+            console.warn("No se pudieron cargar los roles (HTTP " + resp.status + ")");
+            return;
+        }
         const roles = await resp.json();
+        if (!roles.length) return;
         select.innerHTML = roles
             .map((r) => `<option value="${r.name}">${r.name}</option>`)
             .join("");
