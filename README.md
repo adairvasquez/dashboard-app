@@ -81,4 +81,3 @@ docker compose down          # para los contenedores
 docker compose down -v       # además borra el volumen (resetea la BD)
 ```
 ## Practica de cambios y flujos
-Vamos a generar un conflicto
