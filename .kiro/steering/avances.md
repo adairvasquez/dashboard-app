@@ -45,7 +45,37 @@ usando esta app como banco de pruebas.
    - Validación previa al alta de usuario (email con `@`, rol seleccionado)
      para evitar viajes innecesarios al backend.
 
+6. **Recuperación de contraseña ("¿Olvidaste tu contraseña?").**
+   - Backend: `POST /auth/forgot` (genera token y lo escribe en los logs como
+     "correo simulado"; responde SIEMPRE el mismo mensaje exista o no el email,
+     para evitar enumeración de usuarios) y `POST /auth/reset` (valida token y
+     expiración, cambia la contraseña con bcrypt e invalida el token: un solo uso).
+   - Modelo: `User.reset_token` y `User.reset_token_expira` (token válido 10 min).
+     Helpers en `core/security.py`: `generar_reset_token()` (usa `secrets`) y
+     `expiracion_reset_token()`. Schemas: `SolicitudReset`, `ConfirmarReset`
+     (nueva contraseña mínimo 6 caracteres).
+   - Frontend: enlace en `login.html` que abre un panel de 2 pasos (pedir token →
+     pegar token + nueva contraseña) manejado en `login.js`.
+   - Se quitó del login el texto que mostraba `admin@local.com / admin123`.
+   - Verificado end-to-end con curl (incluido que reusar el token falla).
+
+7. **Flujo de ramas y promoción entre entornos (Git).**
+   - Escalera: `int-test` (feature) → `deploy_dev` → `deploy_qa` → `main` (prod)
+     vía Pull Request (`gh pr create --base main --head deploy_qa`).
+   - Practicado: conflictos de merge (misma línea en dos ramas), `git merge`,
+     `git fetch --prune`, borrar ramas local y remoto, push rechazado por
+     `fetch first`.
+
 ## Bugs resueltos (y su lección)
+
+- **`no such column: users.reset_token` al arrancar.** Se añadieron columnas al
+  modelo pero la tabla SQLite ya existía; `create_all()` crea tablas nuevas pero
+  NO altera las existentes. Fix en práctica: `docker compose down -v` y volver a
+  levantar (en producción se usarían migraciones, p. ej. Alembic).
+
+- **`IndentationError` por indentación mezclada** al pegar código (6 espacios en
+  vez de 4, imports duplicados). Lección: Python exige indentación consistente;
+  validar con `python -m py_compile` antes de levantar.
 
 - **`ReferenceError: can't access 'ICON_SOL' before initialization`.**
   Se llamaba a `inicializarTema()` antes de declarar las `const` de los iconos.
@@ -69,9 +99,16 @@ usando esta app como banco de pruebas.
 - `docker-compose.override.yml`: separar config de dev (reload) de la base.
 - Hot reload con `uvicorn --reload` + `watchfiles`.
 - Depuración por logs (`docker compose logs -f`) y por la API con `curl` + token.
+- Git: ramas por entorno, merges, resolución de conflictos, PRs con `gh`,
+  limpieza de ramas (`branch -d`, `push origin --delete`, `fetch --prune`).
+- Esquema de BD vs. modelo: por qué hacen falta migraciones.
 
 ## Próximos pasos (ideas / pendientes)
 
 - (Pendiente de decidir por Leiver.) Según el roadmap, lo siguiente del stack
   apunta hacia AWS (IAM, ECR, VPC, EKS/Fargate) y CI con Jenkins.
 - Posible: tests automatizados del backend; endpoint de borrar rol; paginación.
+- Idea pendiente: notas/comentarios en el dashboard (muro global, con borrado
+  solo por autor).
+- Mejora futura de la recuperación: envío real por correo (SMTP) y migraciones
+  con Alembic en lugar de recrear la BD.

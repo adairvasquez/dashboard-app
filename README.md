@@ -63,6 +63,8 @@ usuario autenticado, y el backend los valida en cada endpoint.
 | Método | Ruta                 | Permiso         |
 |--------|----------------------|-----------------|
 | POST   | `/auth/login`        | público         |
+| POST   | `/auth/forgot`       | público (genera token de recuperación) |
+| POST   | `/auth/reset`        | público (token + nueva contraseña)     |
 | GET    | `/auth/me`           | autenticado     |
 | GET    | `/dashboard/summary` | `dashboard:read`|
 | GET    | `/users`             | `users:read`    |
@@ -73,6 +75,23 @@ usuario autenticado, y el backend los valida en cada endpoint.
 La documentación interactiva (Swagger) del backend está en
 `http://localhost:8080/api/docs` vía proxy, o directamente dentro del contenedor
 en el puerto 8000.
+
+## Recuperación de contraseña
+
+En el login, el enlace **"¿Olvidaste tu contraseña?"** abre un panel de dos pasos:
+
+1. Introduces tu email → el backend genera un token (válido 10 min, un solo uso).
+2. Pegas el token y eliges una contraseña nueva (mínimo 6 caracteres).
+
+No hay correo real: el token se escribe en los logs del backend.
+
+```bash
+docker compose logs backend | grep RESET
+```
+
+## Flujo de ramas
+
+`int-test` (feature) → `deploy_dev` → `deploy_qa` → Pull Request a `main` (prod).
 
 ## Parar y limpiar
 
