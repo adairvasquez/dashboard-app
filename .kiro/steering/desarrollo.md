@@ -58,7 +58,33 @@ Validar sintaxis del JS del frontend tras editarlo:
 node --check frontend/js/dashboard.js
 ```
 
+## Probar la recuperación de contraseña
+
+No hay correo real: el token aparece en los logs del backend.
+
+```bash
+# 1. Pedir recuperación
+curl -s -X POST http://localhost:8080/api/auth/forgot \
+  -H "Content-Type: application/json" -d '{"email":"admin@local.com"}'
+
+# 2. Sacar el token de los logs
+docker compose logs backend | grep RESET
+
+# 3. Cambiar la contraseña (token válido 10 min, un solo uso)
+curl -s -X POST http://localhost:8080/api/auth/reset \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<TOKEN>","nueva_password":"nueva123"}'
+```
+
+Tras probar, el admin queda con la contraseña nueva. Para volver a `admin123`:
+`docker compose down -v && docker compose up -d`.
+
 ## Notas y trampas conocidas (lecciones de las prácticas)
+
+- **Cambiar el modelo no altera la BD existente:** al añadir columnas a un
+  modelo SQLAlchemy sale `no such column`. En desarrollo: `docker compose down -v`
+  y levantar de nuevo (re-siembra). Validar sintaxis Python con
+  `docker compose exec backend python -m py_compile <archivo>`.
 
 - **No entrar directo a `/dashboard.html`:** sin token válido no carga datos.
   Entrar por `/login.html` para obtener un token nuevo.
@@ -74,5 +100,10 @@ node --check frontend/js/dashboard.js
 
 ## Estado de git
 
+- Flujo de promoción: `int-test` (feature) → `deploy_dev` → `deploy_qa` → PR a
+  `main` (prod). A `main` solo se entra por Pull Request, nunca con push directo.
+- `deploy_dev`, `deploy_qa` y `main` son ramas permanentes; las ramas de feature
+  se borran (local y remoto) cuando ya están integradas en main.
+- Tip: usar `git merge <rama> -m "msg"` para evitar que se abra `vi`.
 - No hacer commit automáticamente; lo decide el usuario.
 - `.gitignore` ya ignora `__pycache__/`, `.DS_Store`, `.env`, `venv/`, `*.log`.

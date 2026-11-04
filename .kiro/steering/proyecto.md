@@ -10,7 +10,8 @@ dashboard básico de operaciones. Es un proyecto personal para aprender el stack
 DevOps (Docker, Compose, y de ahí hacia AWS/K8s), no un producto real.
 
 - Ruta: `/Users/leiver.vasquez/Documents/Practicas-devops/dashboard-app`
-- Repo en `main`. Flujo relajado (prácticas), commits incrementales.
+- Repo en `main` (= prod). Ramas de entorno: `deploy_dev` → `deploy_qa` → `main`,
+  siempre con PR hacia `main`.
 
 ## Stack
 
@@ -52,7 +53,17 @@ dashboard-app/
 - Los usuarios se asocian a roles **por nombre**, por eso el nombre de un rol
   NO se edita (renombrarlo dejaría usuarios huérfanos).
 
+## Recuperación de contraseña
+
+- Endpoints públicos `POST /auth/forgot` y `POST /auth/reset`.
+- Token aleatorio (`secrets.token_urlsafe`) guardado en `users.reset_token` con
+  expiración de 10 min en `users.reset_token_expira`; un solo uso.
+- El "correo" es simulado: el token se imprime en los logs del backend.
+- `/forgot` responde siempre igual (no revela si el email existe).
+- UI: enlace "¿Olvidaste tu contraseña?" en `login.html` (panel de 2 pasos).
+
 ## Acceso de prueba (seed)
 
-- Admin sembrado: `admin@local.com` / `admin123`.
+- Admin sembrado: `admin@local.com` / `admin123` (ya NO se muestra en la pantalla
+  de login).
 - Entrar siempre por `http://localhost:8080/login.html` (no directo al dashboard).
