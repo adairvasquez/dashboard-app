@@ -36,7 +36,36 @@
         </form>
 
         <p id="error" class="error"></p>
-        <p class="hint">Usuario inicial: <code>admin@local.com</code> / <code>admin123</code></p>
+        <p class="hint">
+            <a href="#" id="linkOlvido">¿Olvidaste tu contraseña?</a>
+        </p>
+
+        <!-- Panel de recuperación (oculto por defecto) -->
+        <div id="panelReset" class="oculto">
+            <hr>
+            <h2 class="sub">Recuperar contraseña</h2>
+
+            <!-- Paso 1: pedir el token con el email -->
+            <form id="formForgot">
+                <label for="emailForgot">Email</label>
+                <input type="email" id="emailForgot" placeholder="tu@correo.com" required>
+                <button type="submit" id="btnForgot">Enviar instrucciones</button>
+            </form>
+
+            <!-- Paso 2: confirmar con el token + nueva contraseña -->
+            <form id="formReset" class="oculto">
+                <label for="tokenReset">Token recibido</label>
+                <input type="text" id="tokenReset" placeholder="pega aquí el token" required>
+
+                <label for="passReset">Nueva contraseña</label>
+                <input type="password" id="passReset" placeholder="mínimo 6 caracteres" required>
+
+                <button type="submit" id="btnReset">Cambiar contraseña</button>
+            </form>
+
+            <p id="msgReset" class="hint"></p>
+            <p class="hint"><a href="#" id="linkVolver">Volver a iniciar sesión</a></p>
+        </div>
     </div>
 
     <script src="/js/auth.js"></script>
