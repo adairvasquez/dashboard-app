@@ -1,4 +1,5 @@
 """Utilidades de seguridad: hashing de contraseñas y manejo de JWT."""
+import secrets
 from datetime import datetime, timedelta
 
 from jose import JWTError, jwt
@@ -32,3 +33,13 @@ def decode_access_token(token: str) -> str | None:
         return payload.get("sub")
     except JWTError:
         return None
+
+
+def generar_reset_token() -> str:
+    """Genera un token aleatorio seguro para recuperar la contraseña."""
+    return secrets.token_urlsafe(32)
+
+
+def expiracion_reset_token() -> datetime:
+    """Devuelve el instante en que expira un token de recuperación (ahora + 10 min)."""
+    return datetime.utcnow() + timedelta(minutes=10)
