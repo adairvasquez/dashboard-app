@@ -5,9 +5,10 @@
 - POST /roles  -> crear un rol nuevo con sus permisos (permiso roles:write).
 - PUT  /roles/{id} -> editar descripción y permisos de un rol (permiso roles:write).
 """
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.audit import log_event
 from app.core.database import get_db
 from app.core.deps import require_any_permission, require_permission
 from app.models.rbac import Permission, Role, User
@@ -52,8 +53,9 @@ def list_permissions(
 @router.post("", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
 def create_role(
     data: RoleCreate,
+    request: Request,
     db: Session = Depends(get_db),
-    _: User = Depends(require_permission("roles:write")),
+    actor: User = Depends(require_permission("roles:write")),
 ):
     name = data.name.strip()
     if not name:
@@ -69,6 +71,8 @@ def create_role(
     db.add(role)
     db.commit()
     db.refresh(role)
+    log_event(db, "role_create", request=request, user_id=actor.id, email=actor.email,
+              detail=f"creó el rol {role.name}")
     return role
 
 
@@ -76,8 +80,9 @@ def create_role(
 def update_role(
     role_id: int,
     data: RoleUpdate,
+    request: Request,
     db: Session = Depends(get_db),
-    _: User = Depends(require_permission("roles:write")),
+    actor: User = Depends(require_permission("roles:write")),
 ):
     """Edita un rol existente: descripción y/o permisos.
 
@@ -87,6 +92,8 @@ def update_role(
     role = db.query(Role).filter(Role.id == role_id).first()
     if not role:
         raise HTTPException(status_code=404, detail="Rol no encontrado")
+    if role.name in ("admin", "cajero"):
+        raise HTTPException(status_code=400, detail=f"El rol '{role.name}' es del sistema y no se edita")
 
     if data.description is not None:
         role.description = data.description
@@ -95,4 +102,6 @@ def update_role(
 
     db.commit()
     db.refresh(role)
+    log_event(db, "role_update", request=request, user_id=actor.id, email=actor.email,
+              detail=f"editó el rol {role.name}")
     return role

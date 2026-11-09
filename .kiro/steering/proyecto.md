@@ -53,17 +53,22 @@ dashboard-app/
 - Los usuarios se asocian a roles **por nombre**, por eso el nombre de un rol
   NO se edita (renombrarlo dejaría usuarios huérfanos).
 
-## Recuperación de contraseña
+## Autenticación y sesiones (rama feature/auth-pos)
 
-- Endpoints públicos `POST /auth/forgot` y `POST /auth/reset`.
-- Token aleatorio (`secrets.token_urlsafe`) guardado en `users.reset_token` con
-  expiración de 10 min en `users.reset_token_expira`; un solo uso.
-- El "correo" es simulado: el token se imprime en los logs del backend.
-- `/forgot` responde siempre igual (no revela si el email existe).
-- UI: enlace "¿Olvidaste tu contraseña?" en `login.html` (panel de 2 pasos).
+- Sesión por **cookie HttpOnly + Secure + SameSite=Lax**; el servidor guarda la
+  sesión (hash del token) en `user_sessions`. Vence a las 2 h de inactividad o a
+  las 12 h absolutas. Logout y reset/desactivación revocan sesiones.
+- Anti-CSRF: toda petición no-GET debe llevar `X-Requested-With: fetch`.
+- Hash de contraseñas: argon2id (los hashes bcrypt antiguos se migran al entrar).
+- Política: mínimo 10 caracteres, letras y números. Primer login y reset por el
+  admin obligan a cambiarla (`must_change_password`).
+- Rate limiting: 5 fallos por email o 20 por IP en 15 min -> 429.
+- Auditoría en `audit_log` (logins ok/fallidos/bloqueados, altas, bajas, resets).
+- Roles: `admin` (todo) y `cajero` (vender/trámites). Sin recuperación pública:
+  el admin resetea contraseñas.
+- Secretos en `.env` (no versionado); sin valores por defecto en el código.
 
-## Acceso de prueba (seed)
+## Acceso de prueba
 
-- Admin sembrado: `admin@local.com` / `admin123` (ya NO se muestra en la pantalla
-  de login).
-- Entrar siempre por `http://localhost:8080/login.html` (no directo al dashboard).
+- Admin sembrado: `admin@local.com` con la contraseña de `FIRST_ADMIN_PASSWORD`
+  en `.env`. Entrar por `http://localhost:8080/login.html`.

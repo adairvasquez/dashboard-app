@@ -9,8 +9,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copiamos el código
 COPY . .
 
-# Carpeta donde vivirá el archivo SQLite (se monta como volumen en compose)
-RUN mkdir -p /data
+# Usuario sin privilegios (no ejecutamos la app como root).
+# /data es donde vivirá el SQLite (volumen): debe pertenecer a ese usuario.
+RUN useradd --system --no-create-home app \
+    && mkdir -p /data && chown app /data
+USER app
 
 EXPOSE 8000
 

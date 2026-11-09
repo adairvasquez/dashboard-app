@@ -1,8 +1,12 @@
 :root {
     --bg: #f1f5f9;
     --card: #ffffff;
-    --accent: #0284c7;
-    --accent-2: #16a34a;
+    /* Colores de marca: auth.js escribe --marca* si el negocio eligió los suyos;
+       si no, se usan estos valores por defecto. */
+    --accent: var(--marca, #0284c7);
+    --accent-2: var(--marca-2, #16a34a);
+    --on-accent: var(--marca-on, #ffffff);     /* texto sobre --accent */
+    --on-accent-2: var(--marca-2-on, #ffffff); /* texto sobre --accent-2 */
     --danger: #dc2626;
     --text: #1e293b;
     --muted: #64748b;
@@ -17,8 +21,10 @@
 [data-theme="dark"] {
     --bg: #0f172a;
     --card: #1e293b;
-    --accent: #38bdf8;
-    --accent-2: #22c55e;
+    --accent: var(--marca-dark, #38bdf8);
+    --accent-2: var(--marca-2-dark, #22c55e);
+    --on-accent: var(--marca-dark-on, #ffffff);
+    --on-accent-2: var(--marca-2-dark-on, #ffffff);
     --danger: #f87171;
     --text: #e2e8f0;
     --muted: #94a3b8;
@@ -82,7 +88,7 @@ button {
     border: none;
     border-radius: 8px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     font-weight: 700;
     cursor: pointer;
 }
@@ -153,7 +159,7 @@ code { background: var(--input-bg); padding: 2px 6px; border-radius: 4px; }
 .metrica .label { color: var(--muted); font-size: 0.85rem; }
 
 .fila-titulo { display: flex; justify-content: space-between; align-items: center; }
-.fila-titulo button { margin: 0; background: var(--accent-2); color: #ffffff; }
+.fila-titulo button { margin: 0; background: var(--accent-2); color: var(--on-accent-2); }
 
 .form-usuario {
     flex-direction: row;
@@ -228,3 +234,27 @@ button .icon { vertical-align: -0.18em; margin-right: 6px; }
 }
 .btn-tema .icon { width: 18px; height: 18px; margin: 0; }
 .btn-tema:hover { filter: brightness(0.96); }
+
+/* ---------- Apariencia (marca del negocio) ---------- */
+.apariencia {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    margin: 16px 0;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.apariencia label { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+.apariencia button { margin: 0; }
+.apariencia input[type="color"] { padding: 2px; width: 48px; height: 38px; cursor: pointer; }
+.apariencia .presets { display: inline-flex; gap: 8px; align-items: center; }
+/* Muestra de un preset: círculo con el color principal y un borde del secundario */
+.preset {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+}

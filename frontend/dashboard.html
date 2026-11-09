@@ -14,7 +14,7 @@
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            Operaciones
+            <span data-marca-nombre>Operaciones</span>
         </span>
         <div class="userbox">
             <span id="userLabel"></span>
@@ -26,6 +26,9 @@
                 </svg>
                 Configurar
             </button>
+            <button id="btnProductos" class="btn-sec oculto">Productos</button>
+            <button id="btnAuditoria" class="btn-sec oculto">Auditoría</button>
+            <button id="btnPass" class="btn-sec">Cambiar contraseña</button>
             <button id="logoutBtn" class="btn-sec">Salir</button>
         </div>
     </header>
@@ -84,6 +87,16 @@
                 <button id="btnNuevoRol" class="oculto">+ Nuevo rol</button>
             </div>
 
+            <!-- Apariencia: nombre y colores del negocio (se guardan en este navegador) -->
+            <div class="apariencia">
+                <label>Negocio <input type="text" id="apNombre" maxlength="40" placeholder="nombre de la papelería"></label>
+                <label>Color principal <input type="color" id="apAccent" value="#0284c7"></label>
+                <label>Color secundario <input type="color" id="apAccent2" value="#16a34a"></label>
+                <span class="presets" id="apPresets" aria-label="Combinaciones sugeridas"></span>
+                <button type="button" id="apGuardar">Guardar apariencia</button>
+                <button type="button" id="apRestablecer" class="btn-sec">Restablecer</button>
+            </div>
+
             <!-- Formulario de alta de rol (solo con permiso roles:write) -->
             <form id="formRol" class="form-usuario oculto">
                 <input type="text" id="nrNombre" placeholder="nombre del rol" required>
@@ -100,6 +113,50 @@
                     <tr><th>ID</th><th>Rol</th><th>Descripción</th><th>Permisos</th><th></th></tr>
                 </thead>
                 <tbody id="tbodyRoles"></tbody>
+            </table>
+        </section>
+
+        <!-- Productos: catálogo de la papelería (permiso productos:read) -->
+        <section id="seccionProductos" class="card oculto">
+            <div class="fila-titulo">
+                <h2>Productos</h2>
+                <input type="search" id="buscarProducto" placeholder="Buscar por nombre o código">
+                <label class="perm-item"><input type="checkbox" id="soloStockBajo"> Solo stock bajo</label>
+                <button id="btnNuevoProducto" class="oculto">+ Nuevo producto</button>
+            </div>
+
+            <!-- Alta/edición (solo con productos:write) -->
+            <form id="formProducto" class="form-usuario oculto">
+                <input type="text" id="prCodigo" placeholder="código / SKU" required>
+                <input type="text" id="prNombre" placeholder="nombre" required>
+                <input type="text" id="prCategoria" placeholder="categoría">
+                <input type="number" id="prCompra" placeholder="precio compra" min="0" step="0.01">
+                <input type="number" id="prVenta" placeholder="precio venta" min="0" step="0.01">
+                <input type="number" id="prStock" placeholder="stock" min="0" step="1">
+                <input type="number" id="prMinimo" placeholder="stock mínimo" min="0" step="1">
+                <button type="submit">Crear producto</button>
+                <button type="button" id="cancelarProducto" class="btn-sec">Cancelar</button>
+            </form>
+
+            <table class="tabla">
+                <thead>
+                    <tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Compra</th><th>Venta</th><th>Stock</th><th>Mín.</th><th>Activo</th><th></th></tr>
+                </thead>
+                <tbody id="tbodyProductos"></tbody>
+            </table>
+        </section>
+
+        <!-- Auditoría: bitácora de eventos (solo con permiso auditoria:read) -->
+        <section id="seccionAuditoria" class="card oculto">
+            <div class="fila-titulo">
+                <h2>Auditoría</h2>
+                <label class="perm-item"><input type="checkbox" id="soloFallidos"> Solo fallidos</label>
+            </div>
+            <table class="tabla">
+                <thead>
+                    <tr><th>Fecha</th><th>Acción</th><th>OK</th><th>Usuario</th><th>IP</th><th>Detalle</th></tr>
+                </thead>
+                <tbody id="tbodyAuditoria"></tbody>
             </table>
         </section>
     </main>

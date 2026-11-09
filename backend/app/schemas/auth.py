@@ -1,23 +1,21 @@
-"""Schemas relacionados con autenticación y tokens."""
-from pydantic import BaseModel, EmailStr, Field
+"""Schemas relacionados con autenticación."""
+from pydantic import BaseModel, Field, model_validator
 
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+from app.core.security import validar_password
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
 
 
-class SolicitudReset(BaseModel):
-    """Entrada para pedir recuperación: solo el email del usuario."""
-    email: EmailStr
+class CambiarPassword(BaseModel):
+    password_actual: str
+    password_nueva: str
 
-
-class ConfirmarReset(BaseModel):
-    """Entrada para confirmar el cambio: el token recibido + la nueva contraseña."""
-    token: str
-    nueva_password: str = Field(min_length=6)
+    @model_validator(mode="after")
+    def _validar(self):
+        validar_password(self.password_nueva)
+        if self.password_nueva == self.password_actual:
+            raise ValueError("La contraseña nueva debe ser distinta a la actual")
+        return self

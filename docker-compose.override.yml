@@ -6,6 +6,7 @@
 #     en archivos .py reinician el servidor solos.
 #   - Frontend: monta los estáticos (html/css/js). El servidor los lee en cada
 #     petición, así que basta con refrescar el navegador (sin reiniciar nada).
+#   - COOKIE_SECURE=false: en local usamos http://localhost (sin HTTPS).
 #
 # Para levantar en modo desarrollo:
 #   docker compose up
@@ -21,6 +22,8 @@ services:
     volumes:
       - ./backend:/app
       - db-data:/data
+    environment:
+      - COOKIE_SECURE=false
     # uvicorn con recarga automática al detectar cambios en el código.
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 

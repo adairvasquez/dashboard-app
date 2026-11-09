@@ -1,43 +1,55 @@
 """Dependencias de FastAPI para autenticación y autorización (RBAC).
 
-- get_current_user: valida el JWT y devuelve el usuario de la BD.
-- require_permission: factory que exige que el usuario tenga cierto permiso.
+- get_current_session: valida la cookie de sesión.
+- get_current_user: usuario de esa sesión (permite estar con cambio de clave pendiente).
+- get_active_user: igual, pero exige que NO haya cambio de contraseña pendiente.
+- require_permission / require_any_permission: exigen permisos RBAC.
 """
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import decode_access_token
+from app.core.sessions import get_valid_session
+from app.models.auth import UserSession
 from app.models.rbac import User
 
-# tokenUrl apunta al endpoint de login (sirve también para la docs de Swagger).
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+def _no_autenticado() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No autenticado")
+
+
+def get_current_session(request: Request, db: Session = Depends(get_db)) -> UserSession:
+    token = request.cookies.get(settings.SESSION_COOKIE_NAME)
+    session = get_valid_session(db, token)
+    if session is None:
+        raise _no_autenticado()
+    return session
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    session: UserSession = Depends(get_current_session),
     db: Session = Depends(get_db),
 ) -> User:
-    credentials_exc = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Credenciales inválidas",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    email = decode_access_token(token)
-    if email is None:
-        raise credentials_exc
-
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.id == session.user_id).first()
     if user is None or not user.is_active:
-        raise credentials_exc
+        raise _no_autenticado()
+    return user
+
+
+def get_active_user(user: User = Depends(get_current_user)) -> User:
+    if user.must_change_password:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Debes cambiar tu contraseña antes de continuar",
+        )
     return user
 
 
 def require_permission(permission: str):
     """Devuelve una dependencia que exige el permiso indicado."""
 
-    def checker(current_user: User = Depends(get_current_user)) -> User:
+    def checker(current_user: User = Depends(get_active_user)) -> User:
         if permission not in current_user.permission_names:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -49,14 +61,9 @@ def require_permission(permission: str):
 
 
 def require_any_permission(*permissions: str):
-    """Dependencia que exige al menos UNO de los permisos indicados.
+    """Dependencia que exige al menos UNO de los permisos indicados."""
 
-    Útil cuando una acción es válida para varios perfiles. Por ejemplo,
-    listar roles sirve tanto a quien administra roles (roles:read) como a
-    quien crea usuarios y necesita asignarles un rol (users:write).
-    """
-
-    def checker(current_user: User = Depends(get_current_user)) -> User:
+    def checker(current_user: User = Depends(get_active_user)) -> User:
         if current_user.permission_names.isdisjoint(permissions):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

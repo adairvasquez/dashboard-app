@@ -2,42 +2,57 @@
 # Levanta la app completa: backend (FastAPI + SQLite) aislado en red interna,
 # y frontend (proxy Python) como única puerta de entrada pública.
 #
+# Los secretos NO están aquí: se leen del archivo .env (ver .env.example).
+#
 # Uso:
+#   cp .env.example .env   # y rellenar SECRET_KEY y FIRST_ADMIN_PASSWORD
 #   docker compose up -d --build
-#   -> abre http://localhost:8080  (login: admin@local.com / admin123)
+#   -> abre http://localhost:8080
 
 services:
   # ----- Backend (FastAPI + SQLite) -----
   backend:
     build: ./backend
+    restart: unless-stopped
     environment:
-      # Clave JWT: cámbiala por una propia en un uso real.
-      - SECRET_KEY=super-secreto-cambialo
-      - ACCESS_TOKEN_EXPIRE_MINUTES=60
+      # Obligatorias: si faltan en .env, Compose se niega a arrancar.
+      - SECRET_KEY=${SECRET_KEY:?Falta SECRET_KEY en el archivo .env}
+      - FIRST_ADMIN_PASSWORD=${FIRST_ADMIN_PASSWORD:?Falta FIRST_ADMIN_PASSWORD en el archivo .env}
+      - FIRST_ADMIN_EMAIL=${FIRST_ADMIN_EMAIL:-admin@local.com}
+      # La cookie de sesión solo viaja por HTTPS (true en producción).
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
       # SQLite dentro del volumen persistente montado en /data
       - DATABASE_URL=sqlite:////data/app.db
-      # Usuario admin inicial (seed)
-      - FIRST_ADMIN_EMAIL=admin@local.com
-      - FIRST_ADMIN_PASSWORD=admin123
-      - FRONTEND_ORIGIN=http://localhost:8080
     volumes:
       # Persiste la base de datos aunque se reinicie el contenedor
       - db-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - red-interna
 
   # ----- Frontend (proxy Python + estáticos) -----
   frontend:
     build: ./frontend
+    restart: unless-stopped
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:8080"
     environment:
       - BACKEND_URL=http://backend:8000
+      - PORT=8080
+      # Pon TRUST_FORWARDED=1 y HSTS=1 solo si hay un proxy HTTPS delante.
+      - TRUST_FORWARDED=${TRUST_FORWARDED:-0}
+      - HSTS=${HSTS:-0}
+    depends_on:
+      backend:
+        condition: service_healthy
     networks:
       - red-interna
       - red-publica
-    depends_on:
-      - backend
 
 networks:
   red-interna:

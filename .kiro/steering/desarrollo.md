@@ -11,7 +11,8 @@ docker compose up -d           # en segundo plano
 ```
 
 Luego abrir: `http://localhost:8080/login.html`
-Login: `admin@local.com` / `admin123`
+Login: `admin@local.com` + la contraseña de `FIRST_ADMIN_PASSWORD` en tu `.env`
+(en el primer login te obliga a cambiarla). Los secretos viven en `.env` (ver `.env.example`).
 
 El hot reload lo da `docker-compose.override.yml` (Compose lo carga solo):
 - **Backend:** monta `./backend` como volumen y arranca `uvicorn ... --reload`.
@@ -41,43 +42,26 @@ docker compose down -v            # parar y BORRAR la BD (re-siembra el seed)
 
 ## Depurar / verificar sin navegador
 
-Obtener token y probar la API por el proxy:
+La sesión es una cookie HttpOnly (no hay token en el JS). Con curl se usa un
+"cookie jar" (`-c` guarda, `-b` envía) y la cabecera anti-CSRF `X-Requested-With: fetch`
+en toda petición que no sea GET:
 
 ```bash
-TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "username=admin@local.com&password=admin123" \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+J=/tmp/jar.txt
+curl -s -c $J -X POST http://localhost:8080/api/auth/login \
+  -H "X-Requested-With: fetch" -H "Content-Type: application/json" \
+  -d '{"email":"admin@local.com","password":"<tu-clave>"}'
 
-curl -s http://localhost:8080/api/roles -H "Authorization: Bearer $TOKEN"
+curl -s -b $J http://localhost:8080/api/auth/me
 ```
 
-Validar sintaxis del JS del frontend tras editarlo:
+Auditoría (solo admin): `GET /api/audit?only_failed=true`.
 
-```bash
-node --check frontend/js/dashboard.js
-```
+## Resetear la contraseña de un usuario
 
-## Probar la recuperación de contraseña
-
-No hay correo real: el token aparece en los logs del backend.
-
-```bash
-# 1. Pedir recuperación
-curl -s -X POST http://localhost:8080/api/auth/forgot \
-  -H "Content-Type: application/json" -d '{"email":"admin@local.com"}'
-
-# 2. Sacar el token de los logs
-docker compose logs backend | grep RESET
-
-# 3. Cambiar la contraseña (token válido 10 min, un solo uso)
-curl -s -X POST http://localhost:8080/api/auth/reset \
-  -H "Content-Type: application/json" \
-  -d '{"token":"<TOKEN>","nueva_password":"nueva123"}'
-```
-
-Tras probar, el admin queda con la contraseña nueva. Para volver a `admin123`:
-`docker compose down -v && docker compose up -d`.
+No hay recuperación pública. El admin usa el botón "Resetear contraseña" en la
+tabla de usuarios (o `POST /users/{id}/reset-password`): genera una clave
+temporal que se muestra una vez y el usuario debe cambiarla al entrar.
 
 ## Notas y trampas conocidas (lecciones de las prácticas)
 

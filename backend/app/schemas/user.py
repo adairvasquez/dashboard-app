@@ -1,7 +1,9 @@
 """Schemas de usuarios, roles y permisos (entrada y salida de la API)."""
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, model_validator
+
+from app.core.security import validar_password
 
 
 # ----- Permisos -----
@@ -43,13 +45,19 @@ class RoleOut(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     full_name: str = ""
-    password: str
-    role_names: list[str] = ["viewer"]  # roles a asignar al crear
+    password: str = Field(max_length=128)
+    role_names: list[str] = ["cajero"]  # roles a asignar al crear
+
+    @model_validator(mode="after")
+    def _validar_password(self):
+        validar_password(self.password, self.email)
+        return self
 
 
 class UserUpdate(BaseModel):
+    # La contraseña NO se cambia aquí: el usuario usa /auth/change-password y el
+    # admin usa /users/{id}/reset-password (así queda auditado).
     full_name: str | None = None
-    password: str | None = None
     is_active: bool | None = None
     role_names: list[str] | None = None
 
@@ -73,3 +81,24 @@ class MeOut(BaseModel):
     full_name: str
     roles: list[str]
     permissions: list[str]
+    must_change_password: bool = False
+    session_expires_at: datetime | None = None
+
+
+class ResetPasswordOut(BaseModel):
+    password_temporal: str
+    mensaje: str
+
+
+class AuditOut(BaseModel):
+    id: int
+    created_at: datetime
+    action: str
+    success: bool
+    user_id: int | None
+    email: str
+    ip: str
+    detail: str
+
+    class Config:
+        from_attributes = True

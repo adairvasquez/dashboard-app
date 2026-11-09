@@ -59,8 +59,9 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
-    reset_token = Column(String, nullable=True, default=None)
-    reset_token_expira = Column(DateTime, nullable=True, default=None)
+    # Si es True, el usuario solo puede cambiar su contraseña hasta que lo haga
+    # (primer login del admin, o tras un reset hecho por el admin).
+    must_change_password = Column(Boolean, default=False, nullable=False)
 
     roles = relationship("Role", secondary=users_roles, back_populates="users")
 
