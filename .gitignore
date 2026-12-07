@@ -15,3 +15,9 @@ env/
 
 # Logs
 *.log
+
+#terraform
+*terraform.tfstate
+*.tfstate
+*.tfstate.*
+.terraform/
