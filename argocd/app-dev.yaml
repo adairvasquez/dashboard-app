@@ -7,7 +7,7 @@ spec:
   project: dashboard
   source:
     repoURL: https://github.com/adairvasquez/dashboard-app.git
-    targetRevision: main
+    targetRevision: deploy_dev
     path: k8s/overlays/dev
   destination:
     server: https://kubernetes.default.svc
