@@ -19,6 +19,12 @@ spec:
   namespaceResourceWhitelist:
     - group: apps
       kind: Deployment
+    # ReplicaSet y Pod los crea Kubernetes bajo el Deployment. Si no se permiten,
+    # ArgoCD los oculta del arbol y no se pueden ver sus logs en la interfaz.
+    - group: apps
+      kind: ReplicaSet
+    - group: ""
+      kind: Pod
     - group: ""
       kind: Service
     - group: ""
