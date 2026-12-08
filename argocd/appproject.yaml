@@ -13,7 +13,7 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: dashboard-qa
     - server: https://kubernetes.default.svc
-      namespace: dashboard-prod  
+      namespace: dashboard-prod
   # Solo se permite crear Namespaces a nivel de cluster (CreateNamespace=true).
   clusterResourceWhitelist:
     - group: ""

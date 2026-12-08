@@ -1,13 +1,14 @@
 name: CI
 
-# Al hacer push a main con cambios en el codigo:
+# Al hacer push a deploy_dev, deploy_qa o deploy_prod con cambios en el código:
 #   1. valida (sintaxis de Python + manifiestos de Kustomize)
-#   2. construye imagenes amd64/arm64, las escanea con Trivy y las sube a Docker Hub
-#   3. actualiza el tag de dev en k8s/overlays/dev (ArgoCD lo sincroniza solo)
-# QA se promueve a mano por Pull Request cambiando el tag en k8s/overlays/qa.
+#   2. construye imágenes amd64/arm64, las escanea con Trivy y las sube a Docker Hub
+#   3. actualiza el tag en el overlay del entorno de esa rama (k8s/overlays/<env>)
+# main no despliega: solo registra lo que quedó bueno en producción.
+
 on:
   push:
-    branches: [main]
+    branches: [deploy_dev, deploy_qa, deploy_prod]
     paths:
       - "backend/**"
       - "frontend/**"
@@ -15,7 +16,7 @@ on:
 
 # Evita que dos ejecuciones se pisen al escribir el tag en el repo.
 concurrency:
-  group: ci-main
+  group: ci-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -29,12 +30,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
+      env: ${{ steps.vars.outputs.env }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Calcular tag (hash corto del commit)
+      - name: Detectar entorno y calcular tag
         id: vars
-        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          case "$BRANCH" in
+            deploy_dev)  ENV=dev ;;
+            deploy_qa)   ENV=qa ;;
+            deploy_prod) ENV=prod ;;
+            *) echo "La rama $BRANCH no es un entorno. Usa deploy_dev, deploy_qa o deploy_prod."; exit 1 ;;
+          esac
+          echo "env=$ENV" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         with:
@@ -89,27 +100,31 @@ jobs:
           exit-code: "0"
           format: table
 
-  update-dev:
+  update-overlay:
     needs: [validate, build-push]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      ENV: ${{ needs.validate.outputs.env }}
+      TAG: ${{ needs.validate.outputs.tag }}
+      BRANCH: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Actualizar tags en overlays/dev
-        working-directory: k8s/overlays/dev
+      - name: Actualizar tags en el overlay del entorno
+        working-directory: k8s/overlays/${{ needs.validate.outputs.env }}
         run: |
           kustomize edit set image \
-            ${{ env.DOCKERHUB_NAMESPACE }}/dashboard-backend=${{ env.DOCKERHUB_NAMESPACE }}/dashboard-backend:${{ needs.validate.outputs.tag }} \
-            ${{ env.DOCKERHUB_NAMESPACE }}/dashboard-frontend=${{ env.DOCKERHUB_NAMESPACE }}/dashboard-frontend:${{ needs.validate.outputs.tag }}
+            ${{ env.DOCKERHUB_NAMESPACE }}/dashboard-backend=${{ env.DOCKERHUB_NAMESPACE }}/dashboard-backend:"$TAG" \
+            ${{ env.DOCKERHUB_NAMESPACE }}/dashboard-frontend=${{ env.DOCKERHUB_NAMESPACE }}/dashboard-frontend:"$TAG"
 
       - name: Commit y push del bot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s/overlays/dev/kustomization.yaml
+          git add "k8s/overlays/$ENV/kustomization.yaml"
           git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
-          git commit -m "ci: dev -> ${{ needs.validate.outputs.tag }}"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git commit -m "ci: $ENV -> $TAG"
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
