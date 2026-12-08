@@ -58,6 +58,7 @@ jobs:
         run: |
           kustomize build k8s/overlays/dev > /dev/null
           kustomize build k8s/overlays/qa > /dev/null
+          kustomize build k8s/overlays/prod > /dev/null
 
   build-push:
     needs: validate
