@@ -2,11 +2,13 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: dashboard-dev
 resources:
-  - ../../base
-  - sealed-secret.yaml
+- ../../base
+- sealed-secret.yaml
 # El CI actualiza estos tags (kustomize edit set image).
 images:
-  - name: adairvasquez/dashboard-backend
-    newTag: v0.1.0
-  - name: adairvasquez/dashboard-frontend
-    newTag: v0.1.0
+- name: adairvasquez/dashboard-backend
+  newName: adairvasquez/dashboard-backend
+  newTag: 141a2c9
+- name: adairvasquez/dashboard-frontend
+  newName: adairvasquez/dashboard-frontend
+  newTag: 141a2c9
