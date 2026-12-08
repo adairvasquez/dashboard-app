@@ -79,7 +79,9 @@ jobs:
 
       # Informativo: reporta hallazgos pero no rompe el pipeline (exit-code 0).
       - name: Escaneo de vulnerabilidades (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        # Fijada por hash de commit (v0.36.0): Trivy sufrio un ataque a su cadena de
+        # suministro y los tags antiguos sin "v" ya no existen o no son confiables.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.DOCKERHUB_NAMESPACE }}/dashboard-${{ matrix.component }}:${{ needs.validate.outputs.tag }}
           severity: CRITICAL,HIGH
