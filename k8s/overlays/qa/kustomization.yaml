@@ -2,19 +2,21 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: dashboard-qa
 resources:
-  - ../../base
-  - sealed-secret.yaml
+- ../../base
+- sealed-secret.yaml
 # Los tags de QA se cambian por Pull Request (promocion desde dev).
 images:
-  - name: adairvasquez/dashboard-backend
-    newTag: v0.1.0
-  - name: adairvasquez/dashboard-frontend
-    newTag: v0.1.0
+- name: adairvasquez/dashboard-backend
+  newName: adairvasquez/dashboard-backend
+  newTag: 4638c0e
+- name: adairvasquez/dashboard-frontend
+  newName: adairvasquez/dashboard-frontend
+  newTag: 4638c0e
 patches:
-  - target:
-      kind: Deployment
-      name: frontend
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 2
+- patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 2
+  target:
+    kind: Deployment
+    name: frontend
