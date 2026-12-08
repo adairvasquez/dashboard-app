@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dashboard-qa
+  namespace: argocd
+spec:
+  project: dashboard
+  source:
+    repoURL: https://github.com/adairvasquez/dashboard-app.git
+    targetRevision: main
+    path: k8s/overlays/qa
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dashboard-qa
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dashboard
+  namespace: argocd
+spec:
+  description: Dashboard de operaciones (dev y qa)
+  sourceRepos:
+    - https://github.com/adairvasquez/dashboard-app.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: dashboard-dev
+    - server: https://kubernetes.default.svc
+      namespace: dashboard-qa
+  # Solo se permite crear Namespaces a nivel de cluster (CreateNamespace=true).
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: bitnami.com
+      kind: SealedSecret
