@@ -2,7 +2,6 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: backend-data
-  namespace: dashboard
 spec:
   accessModes:
     - ReadWriteOnce
@@ -14,7 +13,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: dashboard
 spec:
   replicas: 1            # SQLite: no escalar a mas de 1 replica
   strategy:
@@ -75,7 +73,6 @@ apiVersion: v1
 kind: Service
 metadata:
   name: backend
-  namespace: dashboard
 spec:
   type: ClusterIP
   selector:
