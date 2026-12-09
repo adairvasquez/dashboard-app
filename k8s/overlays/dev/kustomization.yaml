@@ -8,7 +8,7 @@ resources:
 images:
 - name: adairvasquez/dashboard-backend
   newName: adairvasquez/dashboard-backend
-  newTag: 141a2c9
+  newTag: bb2be0f
 - name: adairvasquez/dashboard-frontend
   newName: adairvasquez/dashboard-frontend
-  newTag: 141a2c9
+  newTag: bb2be0f
