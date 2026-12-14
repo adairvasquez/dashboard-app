@@ -8,10 +8,10 @@ resources:
 images:
 - name: adairvasquez/dashboard-backend
   newName: adairvasquez/dashboard-backend
-  newTag: 4638c0e
+  newTag: cfdec75
 - name: adairvasquez/dashboard-frontend
   newName: adairvasquez/dashboard-frontend
-  newTag: 4638c0e
+  newTag: cfdec75
 patches:
 - patch: |-
     - op: replace
