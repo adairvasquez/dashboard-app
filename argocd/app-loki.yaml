@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: loki
+  namespace: argocd
+spec:
+  project: monitoring
+  sources:
+    # Fuente 1: el chart oficial, con la versión fija.
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: loki
+      targetRevision: 7.7.0
+      helm:
+        valueFiles:
+          - $values/argocd/monitoring/loki-values.yaml
+    # Fuente 2: tu repo, solo para leer el values (se referencia como $values).
+    - repoURL: https://github.com/adairvasquez/dashboard-app.git
+      targetRevision: feature/monitoring
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
