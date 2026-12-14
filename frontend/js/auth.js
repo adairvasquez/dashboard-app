@@ -62,3 +62,64 @@ function aplicarTemaGuardado() {
     }
     return tema;
 }
+
+// --- Tema navideño (activo por defecto, con botón para desactivarlo) ---
+// Compartido por login y dashboard. La preferencia se guarda en localStorage:
+// "off" = desactivado; cualquier otro valor (o vacío) = activado.
+const NAVIDAD_KEY = "dash_navidad";
+const NAVIDAD_COPOS = 30;
+
+function navidadActiva() {
+    return localStorage.getItem(NAVIDAD_KEY) !== "off";
+}
+
+// Crea (una sola vez) el contenedor de copos de nieve.
+function crearNieve() {
+    if (document.getElementById("nieve")) return;
+    const cont = document.createElement("div");
+    cont.id = "nieve";
+    cont.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < NAVIDAD_COPOS; i++) {
+        const copo = document.createElement("span");
+        copo.className = "copo";
+        copo.textContent = "❄";
+        copo.style.left = Math.random() * 100 + "vw";
+        copo.style.fontSize = 10 + Math.random() * 14 + "px";
+        copo.style.animationDuration = 8 + Math.random() * 10 + "s";
+        copo.style.animationDelay = -Math.random() * 15 + "s";
+        copo.style.opacity = (0.4 + Math.random() * 0.5).toFixed(2);
+        cont.appendChild(copo);
+    }
+    document.body.appendChild(cont);
+}
+
+// Aplica o quita el tema según el estado y actualiza el botón flotante.
+function aplicarNavidad(activa) {
+    document.body.classList.toggle("tema-navidad", activa);
+    const btn = document.getElementById("btnNavidad");
+    if (btn) {
+        btn.setAttribute("aria-pressed", String(activa));
+        btn.title = activa ? "Desactivar decoración navideña" : "Activar decoración navideña";
+        btn.textContent = activa ? "🎄" : "🚫";
+    }
+}
+
+// Crea el botón flotante y aplica la preferencia guardada.
+function inicializarNavidad() {
+    crearNieve();
+    const btn = document.createElement("button");
+    btn.id = "btnNavidad";
+    btn.type = "button";
+    btn.className = "btn-navidad";
+    btn.setAttribute("aria-label", "Alternar decoración navideña");
+    btn.addEventListener("click", () => {
+        const nueva = !document.body.classList.contains("tema-navidad");
+        localStorage.setItem(NAVIDAD_KEY, nueva ? "on" : "off");
+        aplicarNavidad(nueva);
+    });
+    document.body.appendChild(btn);
+    aplicarNavidad(navidadActiva());
+}
+
+// Los scripts van al final del <body>, así que el DOM ya existe.
+inicializarNavidad();
