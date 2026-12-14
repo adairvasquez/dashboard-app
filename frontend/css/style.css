@@ -228,3 +228,82 @@ button .icon { vertical-align: -0.18em; margin-right: 6px; }
 }
 .btn-tema .icon { width: 18px; height: 18px; margin: 0; }
 .btn-tema:hover { filter: brightness(0.96); }
+
+/* ---------- Tema navideño ---------- */
+/* Todo cuelga de body.tema-navidad: quitar la clase restaura el aspecto normal. */
+body.tema-navidad {
+    --accent: #c62828;
+    --accent-2: #2e7d32;
+    --bg: #f6f1ec;
+    --border: #e6d5d0;
+}
+[data-theme="dark"] body.tema-navidad {
+    --accent: #ef5350;
+    --accent-2: #66bb6a;
+    --bg: #0f1a14;
+    --card: #1b2a22;
+    --border: #2f4a3a;
+    --input-bg: #0c1510;
+}
+/* Gorro de Santa sobre el logo y árbol en los títulos */
+body.tema-navidad .logo::before { content: "🎅"; }
+body.tema-navidad .contenido h1::after { content: " 🎄"; }
+body.tema-navidad .login-card h1::after { content: " 🎄"; }
+/* Luces: borde de la tarjeta del login y línea bajo la barra superior */
+body.tema-navidad .login-card {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(var(--card), var(--card)) padding-box,
+        repeating-linear-gradient(90deg, #c62828 0 14px, #f9a825 14px 28px, #2e7d32 28px 42px, #1565c0 42px 56px) border-box;
+    animation: luces 2.4s ease-in-out infinite alternate;
+}
+body.tema-navidad .topbar {
+    border-bottom: 3px solid transparent;
+    border-image: repeating-linear-gradient(90deg, #c62828 0 14px, #f9a825 14px 28px, #2e7d32 28px 42px, #1565c0 42px 56px) 1;
+}
+@keyframes luces {
+    from { box-shadow: 0 10px 30px var(--shadow); }
+    to   { box-shadow: 0 10px 34px rgba(198, 40, 40, 0.35); }
+}
+/* Nieve: capa fija que no intercepta clics */
+#nieve {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+    display: none;
+}
+body.tema-navidad #nieve { display: block; }
+.copo {
+    position: absolute;
+    top: -30px;
+    color: #ffffff;
+    text-shadow: 0 0 3px rgba(2, 132, 199, 0.6);
+    animation: caer linear infinite;
+}
+@keyframes caer {
+    to { transform: translateY(105vh) translateX(40px) rotate(360deg); }
+}
+/* Botón flotante para activar/desactivar la decoración */
+.btn-navidad {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    margin: 0;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    line-height: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 14px var(--shadow-hover);
+}
+/* Accesibilidad: sin animaciones si el sistema lo pide */
+@media (prefers-reduced-motion: reduce) {
+    #nieve { display: none !important; }
+    body.tema-navidad .login-card { animation: none; }
+}
