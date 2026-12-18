@@ -21,3 +21,7 @@ env/
 *.tfstate
 *.tfstate.*
 .terraform/
+git
+
+#practicas
+practicas.html
