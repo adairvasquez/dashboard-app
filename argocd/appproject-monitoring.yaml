@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  description: Stack de monitoreo (Loki, Alloy y Grafana)
+
+  # De dónde puede leer Argo: tu repo (values) y el repo de charts de Grafana.
+  sourceRepos:
+    - https://github.com/adairvasquez/dashboard-app.git
+    - https://grafana.github.io/helm-charts
+
+  # A dónde puede desplegar: solo el namespace monitoring.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+
+  # Recursos a nivel de clúster. Alloy necesita ClusterRole y ClusterRoleBinding
+  # para poder listar los pods de todos los namespaces.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+  # Recursos dentro del namespace monitoring.
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: apps
+      kind: StatefulSet
+    - group: apps
+      kind: DaemonSet
+    - group: apps
+      kind: ReplicaSet
+    - group: ""
+      kind: Pod
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Secret
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
